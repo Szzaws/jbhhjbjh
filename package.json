@@ -1,0 +1,33 @@
+{
+  "name": "Cashier-Milo",
+  "productName": "Cashier-Milo",
+  "version": "1.0.0",
+  "description": "Smart Cashier POS system for sales, inventory and management",
+  "author": "Milo Dev",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "electron-forge make"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "@electron-forge/cli": "^7.3.1",
+    "@electron-forge/maker-squirrel": "^7.3.1"
+  },
+  "dependencies": {},
+  "config": {
+    "forge": {
+      "packagerConfig": {},
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "SmartCashier"
+          }
+        }
+      ]
+    }
+  }
+}

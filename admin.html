@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>MILO POS | إدارة المنتجات والباركود</title>
+    <style>
+        :root { --primary: #0a3d24; --bg: #f4f7f5; }
+        body { background: var(--bg); font-family: 'Segoe UI', sans-serif; padding: 30px; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* قسم الإدخال */
+        .input-group { display: grid; grid-template-columns: 2fr 1fr 1fr 0.5fr; gap: 10px; margin-bottom: 25px; background: #f9f9f9; padding: 15px; border-radius: 10px; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; text-align: center; font-size: 1rem; }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        button.add-btn { background: var(--primary); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        /* الجدول */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: var(--primary); color: white; padding: 12px; text-align: center; }
+        td { padding: 12px; border-bottom: 1px solid #eee; text-align: center; }
+        tr:hover { background: #f1f1f1; }
+
+        .delete-btn { background: #e74c3c; color: white; border: none; padding: 5px 12px; border-radius: 5px; cursor: pointer; }
+        .back-link { display: inline-block; margin-top: 20px; color: var(--primary); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2 style="color: var(--primary); text-align: center; margin-bottom: 30px;">إدارة المخزون والباركود 📦</h2>
+
+        <!-- منطقة الإدخال: تدعم قارئ الباركود آلياً -->
+        <div class="input-group">
+            <input type="text" id="p-name" placeholder="اسم المنتج" autofocus>
+            <input type="text" id="p-barcode" placeholder="الباركود (Scan)">
+            <input type="number" id="p-price" placeholder="السعر">
+            <button class="add-btn" onclick="saveProduct()">إضافة</button>
+        </div>
+
+        <!-- جدول المنتجات -->
+        <table>
+            <thead>
+                <tr>
+                    <th>الباركود</th>
+                    <th>اسم المنتج</th>
+                    <th>السعر (ريال)</th>
+                    <th>إجراء</th>
+                </tr>
+            </thead>
+            <tbody id="product-table-body">
+                <!-- المنتجات تظهر هنا -->
+            </tbody>
+        </table>
+
+        <a href="SSS.html" class="back-link">⬅️ العودة لصفحة الكاشير</a>
+    </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('milo_db')) || [];
+
+        // وظيفة الحفظ
+        function saveProduct() {
+            const name = document.getElementById('p-name').value;
+            const barcode = document.getElementById('p-barcode').value || "---";
+            const price = document.getElementById('p-price').value;
+
+            if (name && price) {
+                db.push({ 
+                    id: Date.now(), 
+                    name: name, 
+                    barcode: barcode, 
+                    price: parseFloat(price) 
+                });
+                localStorage.setItem('milo_db', JSON.stringify(db));
+                renderTable();
+                clearInputs();
+            } else {
+                alert("يرجى إدخال الاسم والسعر على الأقل");
+            }
+        }
+
+        // مسح الخانات بعد الإضافة
+        function clearInputs() {
+            document.getElementById('p-name').value = "";
+            document.getElementById('p-barcode').value = "";
+            document.getElementById('p-price').value = "";
+            document.getElementById('p-name').focus();
+        }
+
+        // عرض الجدول
+        function renderTable() {
+            const tbody = document.getElementById('product-table-body');
+            tbody.innerHTML = db.map((p, index) => `
+                <tr>
+                    <td><code>${p.barcode}</code></td>
+                    <td><b>${p.name}</b></td>
+                    <td>${p.price.toFixed(2)}</td>
+                    <td><button class="delete-btn" onclick="deleteProduct(${index})">حذف</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // حذف منتج
+        function deleteProduct(index) {
+            if(confirm("هل أنت متأكد من حذف هذا المنتج؟")) {
+                db.splice(index, 1);
+                localStorage.setItem('milo_db', JSON.stringify(db));
+                renderTable();
+            }
+        }
+
+        // دعم قارئ الباركود: عند الضغط على Enter في خانة الباركود ينتقل للسعر
+        document.getElementById('p-barcode').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                document.getElementById('p-price').focus();
+            }
+        });
+
+        // تشغيل الجدول عند فتح الصفحة
+        renderTable();
+    </script>
+</body>
+</html>

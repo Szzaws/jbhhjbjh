@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>MILO POS | دخول المسؤول</title>
+    <style>
+        body { background: #0a3d24; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        .login-card { background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 350px; border: 1px solid rgba(255,255,255,0.1); }
+        h2 { color: #0a3d24; margin-bottom: 30px; }
+        input { width: 85%; padding: 15px; margin-bottom: 20px; border: 2px solid #eee; border-radius: 12px; text-align: center; font-size: 1.2rem; outline: none; transition: 0.3s; }
+        input:focus { border-color: #0a3d24; }
+        button { background: #0a3d24; color: white; border: none; padding: 14px; border-radius: 12px; cursor: pointer; font-weight: bold; width: 93%; font-size: 1.1rem; transition: 0.3s; }
+        button:hover { background: #1e6b45; transform: translateY(-2px); }
+
+        /* --- نظام الإشعارات الفخم --- */
+        #notification-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .milo-toast { 
+            background: white; color: #333; padding: 15px 25px; border-radius: 12px; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); margin-bottom: 10px; 
+            border-right: 5px solid #0a3d24; display: flex; align-items: center;
+            animation: slideIn 0.4s ease forwards; min-width: 250px;
+        }
+        @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+        .milo-toast.error { border-right-color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div id="notification-container"></div>
+
+    <div class="login-card">
+        <h2>نظام ميلو الذكي</h2>
+        <input type="password" id="pin" placeholder="أدخل رمز المسؤول">
+        <button onclick="check()">دخول النظام</button>
+    </div>
+
+    <script>
+        function showMiloToast(msg, type = 'success') {
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = `milo-toast ${type === 'error' ? 'error' : ''}`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 3000);
+        }
+
+        function check() {
+            if(document.getElementById('pin').value === '2026') {
+                sessionStorage.setItem('isAdmin', 'true');
+                window.location.href = 'SSS.html';
+            } else {
+                showMiloToast('الرمز السري غير صحيح!', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>MILO POS | النظام المتكامل</title>
+    <style>
+        :root { 
+            --primary: #0a3d24; /* الأخضر الزمردي الفخم */
+            --accent: #1e6b45; 
+            --bg: #f4f7f5; 
+            --danger: #c0392b; 
+            --gold: #d4af37; 
+            --blue: #2980b9; 
+        }
+        * { -webkit-user-select: none; user-select: none; outline: none; box-sizing: border-box; }
+        body { margin: 0; display: flex; height: 100vh; background: var(--bg); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+        
+        /* نظام الإشعارات */
+        #notification-container { position: fixed; top: 20px; left: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .milo-toast { background: #fff; border-right: 5px solid var(--primary); padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); color: #333; font-weight: bold; min-width: 250px; animation: slideIn 0.4s ease forwards; }
+        .milo-toast.error { border-right-color: var(--danger); }
+        .milo-toast.warning { border-right-color: var(--gold); }
+        @keyframes slideIn { from { transform: translateX(-110%); } to { transform: translateX(0); } }
+
+        /* الأقسام الرئيسية */
+        .main { flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .scan-box { text-align: center; background: #fff; padding: 40px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 2px dashed var(--primary); width: 100%; max-width: 500px; }
+        .barcode-input { width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 10px; text-align: center; font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+
+        .sidebar { width: 450px; background: #fff; border-left: 2px solid #e0e0e0; display: flex; flex-direction: column; }
+        .bill-header { background: var(--primary); color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .bill-area { flex: 1; padding: 15px; overflow-y: auto; }
+        
+        .bill-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .btn-del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.2rem; }
+
+        /* الدفع والحسابات */
+        .payment-footer { padding: 20px; background: #f9f9f9; border-top: 1px solid #eee; }
+        .pay-modes { display: flex; gap: 10px; margin-bottom: 15px; }
+        .mode-btn { flex: 1; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; color: var(--primary); transition: 0.3s; }
+        .mode-btn.active { background: var(--primary); color: #fff; }
+
+        #cash-calc-area { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .calc-input-box { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; text-align: center; font-size: 1.2rem; -webkit-user-select: text; user-select: text; }
+
+        .total-box { background: var(--primary); color: #fff; padding: 15px; border-radius: 10px; text-align: center; margin-bottom: 15px; }
+        .total-box b { font-size: 2.5rem; }
+
+        .hold-btns { display: flex; gap: 10px; margin-bottom: 10px; }
+        .btn-hold { flex: 1; background: var(--gold); color: #fff; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-recall { flex: 1; background: var(--blue); color: #fff; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        
+        .btn-main { width: 100%; padding: 20px; background: #27ae60; color: #fff; border: none; border-radius: 10px; font-size: 1.3rem; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="notification-container"></div>
+
+    <div class="main">
+        <div class="scan-box">
+            <h1 style="color:var(--primary); margin:0 0 10px 0;">MILO POS</h1>
+            <input type="text" id="barcode-in" class="barcode-input" placeholder="امسح الباركود هنا..." autofocus>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="location.href='admin.html'" style="margin-top:20px; background:none; border:1px solid #ccc; padding:10px 20px; border-radius:8px; cursor:pointer;">⚙️ لوحة الإدارة</button>
+            <button onclick="location.href='stats.html'" style="margin-top:20px; background:none; border:1px solid #ccc; padding:10px 20px; border-radius:8px; cursor:pointer;">📊 الإحصائيات</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="bill-header">
+            <b>فاتورة المبيعات</b>
+            <button style="background:var(--danger); color:white; border:none; padding: 5px 10px; border-radius:5px; cursor:pointer;" onclick="clearBill()">حذف الفاتورة 🗑️</button>
+        </div>
+        <div class="bill-area" id="cart-list"></div>
+        
+        <div class="payment-footer">
+            <div class="pay-modes">
+                <div id="m-cash" class="mode-btn active" onclick="setMode('كاش')">كاش</div>
+                <div id="m-card" class="mode-btn" onclick="setMode('شبكة')">شبكة</div>
+            </div>
+
+            <div id="cash-calc-area">
+                <div><small>المستلم:</small><input type="number" id="cash-in" class="calc-input-box" oninput="calcChange()" placeholder="0.00"></div>
+                <div><small>المتبقي:</small><input type="text" id="change-out" readonly class="calc-input-box" style="background:#eee" value="0.00"></div>
+            </div>
+
+            <div class="total-box">
+                <small>الإجمالي (15% ضريبة)</small><br><b id="total">0.00</b>
+            </div>
+
+            <div class="hold-btns">
+                <button class="btn-hold" onclick="holdBill()">تعليق (F4)</button>
+                <button class="btn-recall" id="btn-recall" onclick="recallBill()">استعادة (F8)</button>
+            </div>
+            
+            <button class="btn-main" onclick="completeSale()">إتمام وطباعة (W)</button>
+            <center style="font-size: 0.7rem; color: #999; margin-top: 10px;">W: طباعة | Esc: مسح | F4: حفظ | F8: رجوع</center>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        let cart = [];
+        let payMode = "كاش";
+
+        const scanner = document.getElementById('barcode-in');
+
+        function notify(message, type = 'success') {
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = `milo-toast ${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 3000);
+        }
+
+        document.addEventListener('click', () => scanner.focus());
+
+        scanner.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const db = JSON.parse(localStorage.getItem('milo_db')) || [];
+                const p = db.find(x => x.barcode === scanner.value.trim());
+                if (p) {
+                    const found = cart.find(c => c.barcode === p.barcode);
+                    if (found) found.qty++; else cart.push({...p, qty: 1});
+                    notify(`تم إضافة ${p.name}`);
+                    update();
+                } else {
+                    notify("المنتج غير موجود!", "error");
+                }
+                scanner.value = "";
+            }
+        });
+
+        function update() {
+            let sub = 0;
+            document.getElementById('cart-list').innerHTML = cart.map((c, i) => {
+                sub += c.price * c.qty;
+                return `<div class="bill-item"><span><b>${c.name}</b> (x${c.qty})</span><div>${(c.price * c.qty).toFixed(2)} <button class="btn-del" onclick="removeItem(${i})">×</button></div></div>`;
+            }).join('');
+            document.getElementById('total').innerText = (sub * 1.15).toFixed(2);
+            calcChange();
+            checkRecallBtn();
+        }
+
+        function setMode(m) {
+            payMode = m;
+            document.getElementById('m-cash').className = m === 'كاش' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('m-card').className = m === 'شبكة' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('cash-calc-area').style.display = m === 'شبكة' ? "none" : "grid";
+            notify(`طريقة الدفع: ${m}`, "warning");
+        }
+
+        function holdBill() {
+            if (cart.length > 0) {
+                localStorage.setItem('milo_hold_temp', JSON.stringify(cart));
+                cart = []; update();
+                notify("تم تعليق الفاتورة", "warning");
+            }
+        }
+
+        function recallBill() {
+            const saved = localStorage.getItem('milo_hold_temp');
+            if (saved) {
+                cart = JSON.parse(saved);
+                localStorage.removeItem('milo_hold_temp');
+                update();
+                notify("تم استعادة الفاتورة");
+            } else {
+                notify("لا توجد فواتير معلقة!", "error");
+            }
+        }
+
+        function checkRecallBtn() {
+            document.getElementById('btn-recall').style.opacity = localStorage.getItem('milo_hold_temp') ? "1" : "0.5";
+        }
+
+        function removeItem(i) { cart.splice(i, 1); update(); }
+        
+        function clearBill() { 
+            if(cart.length > 0 && confirm("مسح الفاتورة؟")) { 
+                cart = []; update(); notify("تم مسح السلة", "error"); 
+            } 
+        }
+
+        function calcChange() {
+            const tot = parseFloat(document.getElementById('total').innerText) || 0;
+            const paid = parseFloat(document.getElementById('cash-in').value) || 0;
+            const change = paid - tot;
+            document.getElementById('change-out').value = change > 0 ? change.toFixed(2) : "0.00";
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === "w") completeSale();
+            if (e.key === "F4") holdBill();
+            if (e.key === "F8") recallBill();
+            if (e.key === "Escape") clearBill();
+        });
+
+        function completeSale() {
+            if(!cart.length) return notify("السلة فارغة!", "error");
+            
+            // تسجيل العملية للإحصائيات
+            const history = JSON.parse(localStorage.getItem('milo_sales_history')) || [];
+            history.push({
+                id: Date.now(),
+                total: parseFloat(document.getElementById('total').innerText),
+                time: new Date().toLocaleTimeString('ar-SA'),
+                type: payMode
+            });
+            localStorage.setItem('milo_sales_history', JSON.stringify(history));
+
+            ipcRenderer.send('print-silent');
+            notify("تمت الطباعة بنجاح ✅");
+            cart = []; document.getElementById('cash-in').value = ""; update();
+        }
+
+        checkRecallBtn();
+    </script>
+</body>
+</html>

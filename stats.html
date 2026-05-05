@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>MILO POS | لوحة الإحصائيات</title>
+    <style>
+        :root { --primary: #0a3d24; --accent: #1e6b45; --bg: #f4f7f5; --gold: #d4af37; }
+        body { margin: 0; background: var(--bg); font-family: 'Segoe UI', sans-serif; padding: 30px; color: #333; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .back-btn { padding: 10px 20px; background: var(--primary); color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+
+        /* كروت الإحصائيات */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-top: 5px solid var(--primary); text-align: center; }
+        .stat-card h3 { margin: 0; font-size: 0.9rem; color: #777; }
+        .stat-card .value { font-size: 2rem; font-weight: bold; color: var(--primary); margin-top: 10px; }
+
+        /* الجداول والرسوم */
+        .details-container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .data-box { background: #fff; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { color: var(--primary); font-size: 1.2rem; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: right; color: #777; padding: 12px; border-bottom: 2px solid #eee; }
+        td { padding: 12px; border-bottom: 1px solid #f9f9f9; }
+        .badge { padding: 4px 8px; border-radius: 5px; font-size: 0.8rem; background: #eee; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>لوحة الإحصائيات الذكية 📊</h1>
+        <a href="SSS.html" class="back-btn">العودة للكاشير</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>إجمالي المبيعات (شامل الضريبة)</h3>
+            <div id="total-sales" class="value">0.00</div>
+        </div>
+        <div class="stat-card">
+            <h3>عدد المنتجات في المخزن</h3>
+            <div id="products-count" class="value">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>عدد العمليات اليوم</h3>
+            <div id="orders-count" class="value">0</div>
+        </div>
+        <div class="stat-card" style="border-top-color: var(--gold);">
+            <h3>إجمالي الضريبة (15%)</h3>
+            <div id="tax-total" class="value">0.00</div>
+        </div>
+    </div>
+
+    <div class="details-container">
+        <div class="data-box">
+            <h2>أحدث العمليات 🕒</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم العملية</th>
+                        <th>الوقت</th>
+                        <th>المبلغ</th>
+                        <th>النوع</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-orders-table">
+                    <!-- البيانات هنا -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="data-box">
+            <h2>الأكثر مبيعاً 🔥</h2>
+            <div id="top-products-list">
+                <!-- قائمة المنتجات الأكثر طلباً -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadStats() {
+            // جلب بيانات المنتجات
+            const products = JSON.parse(localStorage.getItem('milo_db')) || [];
+            document.getElementById('products-count').innerText = products.length;
+
+            // جلب بيانات المبيعات (نفترض وجود سجل مبيعات)
+            const salesHistory = JSON.parse(localStorage.getItem('milo_sales_history')) || [];
+            
+            let totalRevenue = 0;
+            let totalTax = 0;
+
+            salesHistory.forEach(order => {
+                totalRevenue += order.total;
+                totalTax += (order.total - (order.total / 1.15));
+            });
+
+            document.getElementById('total-sales').innerText = totalRevenue.toFixed(2) + " ر.س";
+            document.getElementById('tax-total').innerText = totalTax.toFixed(2) + " ر.س";
+            document.getElementById('orders-count').innerText = salesHistory.length;
+
+            // عرض العمليات الأخيرة
+            const tableBody = document.getElementById('recent-orders-table');
+            tableBody.innerHTML = salesHistory.slice(-5).reverse().map(order => `
+                <tr>
+                    <td>#${order.id}</td>
+                    <td>${order.time}</td>
+                    <td><b>${order.total.toFixed(2)}</b></td>
+                    <td><span class="badge">${order.type || 'كاش'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // تشغيل الوظيفة عند التحميل
+        window.onload = loadStats;
+    </script>
+</body>
+</html>
